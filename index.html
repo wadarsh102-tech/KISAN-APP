@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#15803d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>KisanSathi • Universal Voice & Photo Crop Advisory</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+Bengali:wght@600;700&family=Noto+Sans+Devanagari:wght@600;700&family=Noto+Sans+Gujarati:wght@600;700&family=Noto+Sans+Kannada:wght@600;700&family=Noto+Sans+Tamil:wght@600;700&family=Noto+Sans+Telugu:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    html, body {
+      height: 100dvh;
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Devanagari', 'Noto Sans Kannada', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Bengali', 'Noto Sans Gujarati', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      background-color: #e8e3d6;
+      color: #1c1917;
+      overscroll-behavior-y: contain;
+    }
+    .touch-btn {
+      touch-action: manipulation;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .touch-btn:active {
+      transform: scale(0.96);
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.5); opacity: 0; }
+    }
+    .mic-pulse::before,
+    .mic-pulse::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: #ef4444;
+      z-index: 0;
+      animation: pulseRing 1.5s infinite ease-out;
+    }
+    .mic-pulse::after { animation-delay: 0.75s; }
+    @keyframes waveBar {
+      0%, 100% { height: 10px; }
+      50% { height: 38px; }
+    }
+    .wave-bar {
+      width: 6px;
+      border-radius: 999px;
+      background-color: #ef4444;
+      animation: waveBar 0.9s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.2s; }
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 28px; }
+    }
+    .eq-bar {
+      width: 5px;
+      height: 6px;
+      border-radius: 999px;
+      background-color: #fbbf24;
+      transition: height 0.2s ease;
+    }
+    .eq-active .eq-bar { animation: eqBar 0.75s infinite ease-in-out; }
+    .eq-active .eq-bar:nth-child(2) { animation-delay: 0.12s; }
+    .eq-active .eq-bar:nth-child(3) { animation-delay: 0.24s; }
+    .eq-active .eq-bar:nth-child(4) { animation-delay: 0.36s; }
+    .eq-active .eq-bar:nth-child(5) { animation-delay: 0.18s; }
+    .eq-active .eq-bar:nth-child(6) { animation-delay: 0.3s; }
+    .eq-active .eq-bar:nth-child(7) { animation-delay: 0.08s; }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.24s ease-out forwards; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="flex justify-center">
+  <div id="app" class="w-full max-w-md h-[100dvh] bg-[#fafaf9] sm:shadow-2xl flex flex-col relative overflow-hidden">
+    <!-- Header -->
+    <header class="shrink-0 z-30 bg-[#15803d] text-white px-4 pb-3 flex items-center justify-between shadow-md" style="padding-top: calc(0.75rem + var(--sat));">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-[#d97706] text-white flex items-center justify-center border border-amber-300/60">
+          <i class="fa-solid fa-seedling text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight">KisanSathi</h1>
+          <div id="headerLangLabel" class="text-xs text-emerald-100 font-semibold">English • EN</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="checkSprayWeather()" class="touch-btn w-10 h-10 rounded-full bg-sky-500/90 flex items-center justify-center text-white border border-sky-200/60" aria-label="Spray Window">
+          <i class="fa-solid fa-cloud-sun text-lg"></i>
+        </button>
+        <button id="networkPill" onclick="toggleNetworkSimulation()" class="touch-btn flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-900/60 text-white border border-emerald-300/50">
+          <span id="networkDot" class="w-2.5 h-2.5 rounded-full bg-lime-300"></span>
+          <span id="networkText">Online</span>
+        </button>
+        <button onclick="showScreen('onboarding')" class="touch-btn w-10 h-10 rounded-full bg-emerald-800 flex items-center justify-center text-white border border-emerald-300/40" aria-label="Change Language">
+          <i class="fa-solid fa-language text-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Offline Queue Banner -->
+    <div id="offlineQueueBanner" class="hidden shrink-0 bg-amber-500 text-amber-950 px-4 py-2 flex items-center justify-between font-bold text-sm">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
+        <span id="queueCountText">1 Queued to send</span>
+      </div>
+      <button onclick="processOfflineQueue()" class="touch-btn bg-amber-950 text-amber-100 px-3 py-1 rounded-full text-xs">
+        <i class="fa-solid fa-rotate mr-1"></i> Sync
+      </button>
+    </div>
+
+    <!-- Scrollable Screen Container -->
+    <div class="flex-1 overflow-y-auto overscroll-contain">
+      <!-- Screen 1: Onboarding -->
+      <main id="screen-onboarding" class="min-h-full flex flex-col justify-between p-4 animate-slide-up">
+        <div class="text-center mt-1">
+          <div class="w-14 h-14 mx-auto rounded-3xl bg-gradient-to-br from-[#15803d] to-emerald-900 text-amber-300 flex items-center justify-center shadow-lg mb-2.5">
+            <i class="fa-solid fa-volume-high text-2xl"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-emerald-950">Tap Your Language</h2>
+          <p class="text-stone-600 font-semibold text-xs mt-1">भाषा चुनें • ಭಾಷೆ • భాష • भाषा • மொழி • ভাষা • ભાષા</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 my-3">
+          <button onclick="selectLanguage('en')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-[#15803d] shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold text-emerald-950">English</div><div class="text-[11px] font-bold text-emerald-700">Tap &amp; Listen</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('hi')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-[#d97706] shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">हिन्दी</div><div class="text-[11px] font-bold text-amber-700">Hindi</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('kn')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-emerald-700 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">ಕನ್ನಡ</div><div class="text-[11px] font-bold text-emerald-700">Kannada</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('te')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-amber-600 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">తెలుగు</div><div class="text-[11px] font-bold text-amber-700">Telugu</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('mr')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-emerald-600 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">मराठी</div><div class="text-[11px] font-bold text-emerald-700">Marathi</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('ta')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-amber-500 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">தமிழ்</div><div class="text-[11px] font-bold text-amber-700">Tamil</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('bn')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-emerald-700 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">বাংলা</div><div class="text-[11px] font-bold text-emerald-700">Bengali</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+          <button onclick="selectLanguage('gu')" class="touch-btn min-h-[72px] p-3 rounded-3xl bg-white border-2 border-amber-600 shadow-sm flex items-center justify-between text-left">
+            <div><div class="text-lg font-extrabold">ગુજરાતી</div><div class="text-[11px] font-bold text-amber-700">Gujarati</div></div>
+            <span class="w-9 h-9 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></span>
+          </button>
+        </div>
+        <div class="text-center text-xs font-bold text-stone-500 pb-2">
+          <i class="fa-solid fa-shield-halved text-[#15803d] mr-1"></i>No Login • Speak &amp; Listen on Mobile
+        </div>
+      </main>
+
+      <!-- Screen 2: Home -->
+      <main id="screen-home" class="hidden flex-col p-4 gap-3.5 animate-slide-up pb-24">
+        <button onclick="speakCurrentWelcome()" class="touch-btn w-full min-h-[54px] bg-amber-100 border-2 border-[#d97706] rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-3 text-left">
+            <div class="w-9 h-9 rounded-full bg-[#d97706] text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-volume-high"></i></div>
+            <span id="homeWelcomeHint" class="font-bold text-emerald-950 text-sm">Tap green to speak, or amber to take a photo.</span>
+          </div>
+          <i class="fa-solid fa-play text-amber-700"></i>
+        </button>
+
+        <div id="photoPreviewCard" class="hidden bg-white rounded-3xl p-2.5 border-2 border-[#15803d] shadow-md">
+          <div class="relative rounded-2xl overflow-hidden bg-stone-900 aspect-[4/3]">
+            <img id="previewImage" src="" alt="Crop Leaf Preview" class="w-full h-full object-cover" />
+            <div class="absolute bottom-2 left-2 right-2 bg-black/75 text-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2">
+              <i class="fa-solid fa-crosshairs"></i><span id="guidedTipText">Photo captured.</span>
+            </div>
+            <button onclick="clearPhoto()" class="touch-btn absolute top-2 right-2 w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        </div>
+
+        <div id="voicePreviewCard" class="hidden bg-emerald-50 rounded-3xl p-3.5 border-2 border-[#15803d] flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-full bg-[#15803d] text-white flex items-center justify-center shrink-0 mt-0.5"><i class="fa-solid fa-microphone-lines"></i></div>
+            <div>
+              <div class="text-xs font-extrabold text-emerald-700 uppercase">Your Voice</div>
+              <p id="voiceTranscriptText" class="font-bold text-stone-900 text-sm leading-snug"></p>
+            </div>
+          </div>
+          <button onclick="clearVoice()" class="touch-btn w-8 h-8 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <button id="micMainBtn" onclick="toggleVoiceCapture()" class="touch-btn relative w-full min-h-[154px] rounded-[2rem] bg-gradient-to-b from-[#15803d] to-emerald-900 text-white shadow-xl border-b-8 border-emerald-950 flex flex-col items-center justify-center gap-2.5 p-4 overflow-hidden">
+          <div id="micCircle" class="relative w-20 h-20 rounded-full bg-white text-[#15803d] flex items-center justify-center shadow-lg z-10">
+            <i id="micIcon" class="fa-solid fa-microphone text-4xl"></i>
+          </div>
+          <div id="soundwave" class="hidden items-center justify-center gap-1.5 h-9 z-10">
+            <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+          </div>
+          <div class="text-center z-10">
+            <div id="micBtnTitle" class="text-2xl font-extrabold">Speak Problem</div>
+            <div id="micBtnSub" class="text-emerald-100 text-xs font-semibold">Tap to talk about your crop</div>
+          </div>
+        </button>
+
+        <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelected(event)" />
+        <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handlePhotoSelected(event)" />
+        <button onclick="triggerCamera()" class="touch-btn w-full min-h-[138px] rounded-[2rem] bg-gradient-to-b from-amber-400 to-[#d97706] text-emerald-950 shadow-xl border-b-8 border-amber-800 flex flex-col items-center justify-center gap-2.5 p-4">
+          <div class="w-16 h-16 rounded-full bg-emerald-950 text-amber-300 flex items-center justify-center shadow-lg">
+            <i class="fa-solid fa-camera text-3xl"></i>
+          </div>
+          <div class="text-center">
+            <div id="camBtnTitle" class="text-2xl font-extrabold">Take Photo</div>
+            <div id="camBtnSub" class="text-emerald-950/85 text-xs font-bold">Move closer to the leaf</div>
+          </div>
+        </button>
+        <button onclick="document.getElementById('galleryInput').click()" class="touch-btn w-full py-2.5 rounded-2xl bg-white border border-stone-300 text-stone-700 text-xs font-extrabold flex items-center justify-center gap-2">
+          <i class="fa-solid fa-images text-[#15803d]"></i> Choose From Phone Gallery
+        </button>
+
+        <button id="analyzeBtn" onclick="startAnalysis()" class="hidden touch-btn w-full min-h-[58px] py-3.5 rounded-2xl bg-emerald-950 text-amber-300 text-lg font-extrabold shadow-xl flex items-center justify-center gap-2 border-2 border-amber-400">
+          <i class="fa-solid fa-wand-magic-sparkles"></i><span id="analyzeBtnLabel">Get Advice Now</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="checkSprayWeather()" class="touch-btn min-h-[64px] bg-sky-100 border-2 border-sky-400 text-sky-950 rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1">
+            <i class="fa-solid fa-cloud-sun-rain text-xl text-sky-600"></i><span class="font-extrabold text-xs">Can I Spray Today?</span>
+          </button>
+          <button onclick="openExpertModal()" class="touch-btn min-h-[64px] bg-emerald-100 border-2 border-emerald-500 text-emerald-950 rounded-2xl p-2.5 flex flex-col items-center justify-center gap-1">
+            <i class="fa-solid fa-phone-volume text-xl text-[#15803d]"></i><span class="font-extrabold text-xs">Call KVK / Expert</span>
+          </button>
+        </div>
+      </main>
+
+      <!-- Screen 3: Analyzing -->
+      <main id="screen-analyzing" class="hidden min-h-full flex-col items-center justify-center p-6 text-center animate-slide-up">
+        <div class="relative w-24 h-24 mb-5 flex items-center justify-center">
+          <div class="absolute inset-0 rounded-full border-8 border-emerald-200 border-t-[#15803d] animate-spin"></div>
+          <i class="fa-solid fa-leaf text-3xl text-[#15803d]"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-emerald-950">Listening &amp; Checking...</h2>
+        <p class="text-stone-600 font-bold text-sm mt-2">Checking your crop problem.</p>
+        <div id="confirmBackBox" class="hidden mt-5 bg-amber-100 border-2 border-[#d97706] rounded-2xl p-4 w-full text-left">
+          <div class="text-xs font-extrabold text-amber-900 uppercase mb-1"><i class="fa-solid fa-volume-high mr-1"></i>Confirming...</div>
+          <p id="confirmBackText" class="font-bold text-emerald-950 text-sm"></p>
+        </div>
+      </main>
+
+      <!-- Screen 4: Result -->
+      <main id="screen-result" class="hidden flex-col p-4 gap-3.5 animate-slide-up pb-24">
+        <section class="bg-gradient-to-br from-[#15803d] to-emerald-950 text-white rounded-3xl p-4 shadow-xl border-2 border-amber-400">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-full bg-amber-400 text-emerald-950 flex items-center justify-center"><i class="fa-solid fa-headphones"></i></span>
+              <div>
+                <div class="text-[11px] font-extrabold uppercase text-amber-300">Audio Advice Player</div>
+                <div id="playerLangBadge" class="text-sm font-bold">English (en-IN)</div>
+              </div>
+            </div>
+            <div id="outputEqualizer" class="flex items-end gap-1 h-8 px-1">
+              <div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <button id="playerPlayPauseBtn" onclick="toggleAudioPlayback()" class="touch-btn col-span-2 min-h-[54px] rounded-2xl bg-amber-400 text-emerald-950 font-extrabold text-base flex items-center justify-center gap-2">
+              <i id="playerPlayIcon" class="fa-solid fa-play"></i><span id="playerPlayLabel">Play Audio</span>
+            </button>
+            <button onclick="replayResultAudio()" class="touch-btn min-h-[54px] rounded-2xl bg-emerald-800 text-white border border-emerald-400/50 font-extrabold text-xs flex flex-col items-center justify-center">
+              <i class="fa-solid fa-rotate-right text-base"></i><span>Repl
+                lay</span></button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 mb-3">
+            <button onclick="setPlaybackSpeed(0.75)" id="speed-075" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50">0.75x Slow</button>
+            <button onclick="setPlaybackSpeed(1.0)" id="speed-100" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-emerald-950 border border-amber-300">1.0x Normal</button>
+            <button onclick="setPlaybackSpeed(1.25)" id="speed-125" class="touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50">1.25x Fast</button>
+          </div>
+          <div class="bg-emerald-950/60 rounded-2xl p-2.5 border border-emerald-600/50 mb-3">
+            <label for="voiceSelector" class="text-[11px] font-bold text-amber-300 uppercase block mb-1">Device Voice</label>
+            <select id="voiceSelector" onchange="onVoiceSelected()" class="w-full bg-white text-stone-900 font-bold text-xs rounded-xl px-3 py-2 outline-none"></select>
+            <p id="voiceFallbackNote" class="hidden text-[11px] text-amber-200 font-semibold mt-1">Regional voice pack not installed; using closest device voice.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="shareAudioTranscript()" class="touch-btn py-2.5 rounded-xl bg-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-share-nodes"></i> Share</button>
+            <button onclick="downloadTranscript()" class="touch-btn py-2.5 rounded-xl bg-white/15 text-white text-xs font-extrabold flex items-center justify-center gap-1.5"><i class="fa-solid fa-download"></i> Save</button>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-3xl p-3.5 border-2 border-amber-400">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-xs font-extrabold text-emerald-950 uppercase"><i class="fa-solid fa-language text-[#d97706] mr-1"></i>Listen in Another Language</div>
+            <span id="translatingIndicator" class="hidden text-[11px] font-bold text-amber-700"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Translating...</span>
+          </div>
+          <div id="outputLangChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-2"></div>
+          <div class="flex items-center gap-2 mt-1">
+            <select id="anyOtherLangSelect" class="flex-1 bg-stone-100 border border-stone-300 rounded-xl px-3 py-2 text-xs font-bold">
+              <option value="">Any Other Language...</option>
+              <option value="pa-IN|Punjabi">Punjabi (ਪੰਜਾਬੀ)</option>
+              <option value="ml-IN|Malayalam">Malayalam (മലയാളം)</option>
+              <option value="or-IN|Odia">Odia (ଓଡ଼ିଆ)</option>
+              <option value="as-IN|Assamese">Assamese (অসমীয়া)</option>
+              <option value="ur-IN|Urdu">Urdu (اردو)</option>
+            </select>
+            <button onclick="translateToCustomDropdownLang()" class="touch-btn px-4 py-2 rounded-xl bg-[#15803d] text-white text-xs font-extrabold"><i class="fa-solid fa-volume-high mr-1"></i>Speak</button>
+          </div>
+        </section>
+
+        <div class="bg-white rounded-3xl p-4 border-2 border-[#15803d] flex items-center gap-3.5">
+          <img id="resultThumb" src="" alt="Analyzed Leaf" class="hidden w-16 h-16 rounded-2xl object-cover border border-stone-200 shrink-0" />
+          <div>
+            <span id="resultConfidence" class="inline-block px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950 text-xs font-extrabold mb-1">Guided Advisory</span>
+            <h2 id="resultTitle" class="text-lg font-extrabold text-emerald-950">Early Blight / Leaf Spot</h2>
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 rounded-3xl p-4 border-4 border-[#15803d]">
+          <h3 class="text-base font-extrabold text-emerald-950 uppercase mb-2"><i class="fa-solid fa-check mr-1.5 text-[#15803d]"></i>DO THIS</h3>
+          <div id="doList" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-red-50 rounded-3xl p-4 border-4 border-red-500">
+          <h3 class="text-base font-extrabold text-red-950 uppercase mb-2"><i class="fa-solid fa-xmark mr-1.5 text-red-600"></i>DON'T DO</h3>
+          <div id="dontList" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-amber-50 rounded-3xl p-4 border-4 border-[#d97706]">
+          <h3 class="text-base font-extrabold text-amber-950 uppercase mb-1.5"><i class="fa-solid fa-shield-halved mr-1.5 text-[#d97706]"></i>SAFETY</h3>
+          <p id="safetyCardText" class="font-bold text-amber-950 text-sm leading-snug"></p>
+        </div>
+
+        <button onclick="openExpertModal()" class="touch-btn w-full min-h-[54px] rounded-2xl bg-emerald-950 text-white font-extrabold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-phone-volume text-amber-300"></i>Still Unsure? Call KVK Expert</button>
+        <button onclick="resetAndGoHome()" class="touch-btn w-full min-h-[52px] rounded-2xl bg-stone-200 text-stone-800 font-extrabold text-sm flex items-center justify-center gap-2"><i class="fa-solid fa-house"></i>Ask Another Problem</button>
+      </main>
+
+      <!-- Screen 5: History -->
+      <main id="screen-history" class="hidden flex-col p-4 gap-3 animate-slide-up pb-24">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-extrabold text-emerald-950"><i class="fa-solid fa-clock-rotate-left text-[#15803d] mr-2"></i>Past Advice</h2>
+          <button onclick="clearHistory()" class="touch-btn text-xs font-bold text-red-700 bg-red-100 px-3 py-1.5 rounded-full">Clear</button>
+        </div>
+        <div id="historyList" class="space-y-2.5"></div>
+      </main>
+    </div>
+
+    <!-- Bottom Nav -->
+    <nav id="bottomNav" class="hidden shrink-0 bg-white border-t-2 border-stone-200 px-4 pt-2 flex items-center justify-around z-30" style="padding-bottom: calc(0.5rem + var(--sab));">
+      <button onclick="showScreen('home')" class="touch-btn flex flex-col items-center gap-0.5 px-4 py-1 text-[#15803d]"><i class="fa-solid fa-house text-xl"></i><span class="text-xs font-extrabold">Home</span></button>
+      <button onclick="showScreen('history')" class="touch-btn flex flex-col items-center gap-0.5 px-4 py-1 text-stone-600"><i class="fa-solid fa-clock-rotate-left text-xl"></i><span class="text-xs font-extrabold">History</span></button>
+      <button onclick="openExpertModal()" class="touch-btn flex flex-col items-center gap-0.5 px-4 py-1 text-[#15803d]"><i class="fa-solid fa-phone-volume text-xl"></i><span class="text-xs font-extrabold">Help</span></button>
+    </nav>
+
+    <!-- Expert Modal -->
+    <div id="expertModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end justify-center p-4" style="padding-bottom: calc(1rem + var(--sab));">
+      <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl text-center">
+        <h3 class="text-xl font-extrabold text-emerald-950">Kisan Call Centre / KVK</h3>
+        <div class="my-4 p-4 rounded-2xl bg-emerald-50 border-2 border-[#15803d]">
+          <div class="text-xs font-bold text-emerald-700 uppercase">Toll-Free Number</div>
+          <div class="text-3xl font-black text-emerald-950 mt-1">1800-180-1551</div>
+        </div>
+        <a href="tel:18001801551" class="touch-btn w-full min-h-[54px] rounded-2xl bg-[#15803d] text-white font-extrabold text-lg flex items-center justify-center gap-2 mb-2"><i class="fa-solid fa-phone"></i> Call Now</a>
+        <button onclick="closeExpertModal()" class="touch-btn w-full py-3 rounded-2xl bg-stone-200 text-stone-800 font-bold">Close</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-amber-300 px-4 py-2.5 rounded-full font-bold text-xs shadow-xl flex items-center gap-2 max-w-[92%]" style="top: calc(4rem + var(--sat));">
+      <i id="toastIcon" class="fa-solid fa-circle-info"></i><span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    (function registerRuntimeManifest() {
+      const manifest = {
+        name: 'KisanSathi',
+        short_name: 'KisanSathi',
+        display: 'standalone',
+        start_url: './',
+        background_color: '#fafaf9',
+        theme_color: '#15803d'
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = URL.createObjectURL(blob);
+      document.head.appendChild(link);
+    })();
+
+    const state = {
+      lang: 'en', outputLang: 'en', outputSpeechCode: 'en-IN', outputLangName: 'English',
+      playbackSpeed: 1.0, selectedVoiceURI: '', isSpeaking: false, isPaused: false,
+      isOnline: navigator.onLine, isListening: false, recognition: null,
+      photoDataUrl: null, voiceText: '', currentResult: null, translationsByLang: {},
+      history: JSON.parse(localStorage.getItem('kisansathi_history') || '[]'),
+      offlineQueue: JSON.parse(localStorage.getItem('kisansathi_queue') || '[]'),
+      apiKey: ''
+    };
+
+    const LANGS = {
+      en: { name: 'English', native: 'English', code: 'en-IN', greeting: 'Namaste! Welcome to KisanSathi. Tap green to speak or amber to take a photo.', hint: 'Tap green to speak, or amber to take a photo.', micTitle: 'Speak Problem', micSub: 'Tap to talk about your crop', micStop: 'Tap to Stop', camTitle: 'Take Photo', camSub: 'Move closer to the leaf', analyzeBtn: 'Get Advice Now', guidedTip: 'Photo ready for crop check.', sprayMsg: 'Good weather for spraying. Best before 10 AM or after 4 PM.', simVoice: 'Tomato leaves are turning yellow with brown spots.' },
+      hi: { name: 'Hindi', native: 'हिन्दी', code: 'hi-IN', greeting: 'नमस्ते! किसान साथी में आपका स्वागत है। बोलने के लिए हरा और फोटो के लिए पीला बटन दबाएं।', hint: 'बोलने के लिए हरा, फोटो के लिए पीला बटन।', micTitle: 'समस्या बोलें', micSub: 'फसल की परेशानी बताएं', micStop: 'रोकने के लिए दबाएं', camTitle: 'फोटो लें', camSub: 'पत्ती के पास से फोटो लें', analyzeBtn: 'सलाह पाएं', guidedTip: 'फोटो तैयार है।', sprayMsg: 'आज स्प्रे के लिए मौसम ठीक है। सुबह 10 से पहले या शाम 4 के बाद करें।', simVoice: 'टमाटर के पत्तों पर पीले और भूरे धब्बे हैं।' },
+      kn: { name: 'Kannada', native: 'ಕನ್ನಡ', code: 'kn-IN', greeting: 'ನಮಸ್ಕಾರ! ಕಿಸಾನ್ ಸಾಥಿಗೆ ಸ್ವಾಗತ. ಮಾತನಾಡಲು ಹಸಿರು, ಫೋಟೋಗೆ ಹಳದಿ ಬಟನ್ ಒತ್ತಿ.', hint: 'ಮಾತನಾಡಲು ಹಸಿರು, ಫೋಟೋಗೆ ಹಳದಿ ಬಟನ್.', micTitle: 'ಸಮಸ್ಯೆ ಹೇಳಿ', micSub: 'ಬೆಳೆಯ ತೊಂದರೆ ಹೇಳಿ', micStop: 'ನಿಲ್ಲಿಸಲು ಒತ್ತಿ', camTitle: 'ಫೋಟೋ ತೆಗೆಯಿರಿ', camSub: 'ಎಲೆಯ ಹತ್ತಿರದಿಂದ ತೆಗೆಯಿರಿ', analyzeBtn: 'ಸಲಹೆ ಪಡೆಯಿರಿ', guidedTip: 'ಫೋಟೋ ಸಿದ್ಧವಾಗಿದೆ.', sprayMsg: 'ಇಂದು ಸಿಂಪಡಿಸಲು ಹವಾಮಾನ ಉತ್ತಮವಾಗಿದೆ.', simVoice: 'ಟೊಮೆಟೊ ಎಲೆಗಳಲ್ಲಿ ಕಂದು ಚುಕ್ಕೆಗಳಿವೆ.' },
+      te: { name: 'Telugu', native: 'తెలుగు', code: 'te-IN', greeting: 'నమస్కారం! కిసాన్ సాథీకి స్వాగతం. మాట్లాడటానికి ఆకుపచ్చ, ఫోటోకు పసుపు బటన్ నొక్కండి.', hint: 'మాట్లాడటానికి ఆకుపచ్చ, ఫోటోకు పసుపు.', micTitle: 'సమస్య చెప్పండి', micSub: 'పంట సమస్య చెప్పండి', micStop: 'ఆపడానికి నొక్కండి', camTitle: 'ఫోటో తీయండి', camSub: 'ఆకు దగ్గరగా తీయండి', analyzeBtn: 'సలహా పొందండి', guidedTip: 'ఫోటో సిద్ధంగా ఉంది.', sprayMsg: 'నేడు స్ప్రే చేయడానికి వాతావరణం బాగుంది.', simVoice: 'టమాటా ఆకులపై గోధుమ మచ్చలు ఉన్నాయి.' },
+      mr: { name: 'Marathi', native: 'मराठी', code: 'mr-IN', greeting: 'नमस्कार! किसान साथीमध्ये स्वागत आहे. बोलण्यासाठी हिरवे आणि फोटोसाठी पिवळे बटण दाबा.', hint: 'बोलण्यासाठी हिरवे, फोटोसाठी पिवळे.', micTitle: 'समस्या सांगा', micSub: 'पिकाची अडचण सांगा', micStop: 'थांबण्यासाठी दाबा', camTitle: 'फोटो काढा', camSub: 'पानाजवळून फोटो काढा', analyzeBtn: 'सल्ला घ्या', guidedTip: 'फोटो तयार आहे.', sprayMsg: 'आज फवारणीसाठी हवामान चांगले आहे.', simVoice: 'टोमॅटोच्या पानांवर तपकिरी डाग आहेत.' },
+      ta: { name: 'Tamil', native: 'தமிழ்', code: 'ta-IN', greeting: 'வணக்கம்! கிசான் சாத்திக்கு வரவேற்கிறோம்.', hint: 'பேச பச்சை, புகைப்படம் எடுக்க மஞ்சள்.', micTitle: 'பிரச்சினையை சொல்லவும்', micSub: 'பயிர் பாதிப்பை சொல்லவும்', micStop: 'நிறுத்த அழுத்தவும்', camTitle: 'புகைப்படம் எடு', camSub: 'இலைக்கு அருகில் எடுக்கவும்', analyzeBtn: 'ஆலோசனை பெறுக', guidedTip: 'புகைப்படம் தயார்.', sprayMsg: 'இன்று தெளிக்க வானிலை நன்றாக உள்ளது.', simVoice: 'தக்காளி இலைகளில் பழுப்பு புள்ளிகள் உள்ளன.' },
+      bn: { name: 'Bengali', native: 'বাংলা', code: 'bn-IN', greeting: 'নমস্কার! কিষাণ সাথীতে স্বাগতম।', hint: 'বলতে সবুজ, ছবি তুলতে হলুদ।', micTitle: 'সমস্যা বলুন', micSub: 'ফসলের কথা বলুন', micStop: 'থামতে ট্যাপ করুন', camTitle: 'ছবি তুলুন', camSub: 'পাতার কাছে থেকে তুলুন', analyzeBtn: 'পরামর্শ নিন', guidedTip: 'ছবি তৈরি।', sprayMsg: 'আজ স্প্রে করার আবহাওয়া ভালো।', simVoice: 'টমেটো পাতায় বাদামী দাগ পড়ছে।' },
+      gu: { name: 'Gujarati', native: 'ગુજરાતી', code: 'gu-IN', greeting: 'નમસ્તે! કિસાન સાથીમાં સ્વાગત છે.', hint: 'બોલવા લીલું, ફોટા માટે પીળું.', micTitle: 'સમસ્યા બોલો', micSub: 'પાકની મુશ્કેલી કહો', micStop: 'બંધ કરવા દબાવો', camTitle: 'ફોટો પાડો', camSub: 'પાંદડા પાસેથી પાડો', analyzeBtn: 'સલાહ મેળવો', guidedTip: 'ફોટો તૈયાર છે.', sprayMsg: 'આજે છંટકાવ માટે હવામાન સારું છે.', simVoice: 'ટામેટાના પાંદડા પર ડાઘા છે.' }
+    };
+
+    const FALLBACK_DB = {
+      en: { title: 'Early Blight / Leaf Spot', doSteps: ['Remove heavily spotted yellow leaves.', 'Spray Neem oil (5 ml/L) under leaves.', 'Water roots only; keep foliage dry.'], dontSteps: ['Do not spray in midday sun or before rain.', 'Do not spray without PPE.'], safety: 'Wear mask & gloves. Keep children away. Wait 5–7 days before harvest.' },
+      hi: { title: 'अगेती झुलसा / पत्ती धब्बा', doSteps: ['खराब पीली पत्तियां हटा दें।', 'नीम तेल (5 मिली/लीटर) नीचे स्प्रे करें।', 'केवल जड़ों में पानी दें।'], dontSteps: ['तेज धूप या बारिश से पहले स्प्रे न करें।', 'बिना सुरक्षा के स्प्रे न करें।'], safety: 'मास्क व दस्ताने पहनें। 5–7 दिन बाद तुड़ाई करें।' },
+      kn: { title: 'ಆರಂಭಿಕ ಎಲೆ ಚುಕ್ಕೆ', doSteps: ['ಹಳದಿ ಎಲೆಗಳನ್ನು ತೆಗೆಯಿರಿ.', 'ಬೇವಿನ ಎಣ್ಣೆ (5 ಮಿಲಿ/ಲೀ) ಸಿಂಪಡಿಸಿ.', 'ಬೇರುಗಳಿಗೆ ಮಾತ್ರ ನೀರು ಹಾಕಿ.'], dontSteps: ['ಬಿಸಿಲಿನಲ್ಲಿ ಸಿಂಪಡಿಸಬೇಡಿ.', 'ರಕ್ಷಣೆ ಇಲ್ಲದೆ ಸಿಂಪಡಿಸಬೇಡಿ.'], safety: 'ಮಾಸ್ಕ್ ಧರಿಸಿ. 5–7 ದಿನಗಳ ನಂತರ ಕೊಯ್ಲು ಮಾಡಿ.' },
+      te: { title: 'ఆకు మచ్చ తెగులు', doSteps: ['పాడైన ఆకులు తీయండి.', 'వేప నూనె (5 మి.లీ/లీ) స్ప్రే చేయండి.', 'వేర్ల వద్దే నీరు పోయండి.'], dontSteps: ['ఎండలో స్ప్రే చేయవద్దు.', 'రక్షణ లేకుండా చల్లవద్దు.'], safety: 'మాస్క్ ధరించండి. 5–7 రోజుల తర్వాత కోయండి.' },
+      mr: { title: 'पानांवरील डाग', doSteps: ['पिवळी पाने काढून टाका.', 'कडुनिंब तेल (5 मिली/लि) फवारा.', 'फक्त मुळांना पाणी द्या.'], dontSteps: ['उन्हात फवारणी करू नका.', 'सुरक्षेशिवाय फवारू नका.'], safety: 'मास्क घाला. 5–7 दिवसांनी काढणी करा.' },
+      ta: { title: 'இலை புள்ளி நோய்', doSteps: ['பாதித்த இலைகளை நீக்கவும்.', 'வேப்ப எண்ணெய் (5 மி.லி/லி) தெளிக்கவும்.', 'வேர்களுக்கு மட்டும் நீர் ஊற்றவும்.'], dontSteps: ['வெயிலில் தெளிக்க வேண்டாம்.', 'பாதுகாப்பின்றி தெளிக்க வேண்டாம்.'], safety: 'முகக்கவசம் அணியவும். 5–7 நாட்களுக்கு பின் அறுவடை செய்யவும்.' },
+      bn: { title: 'পাতার দাগ রোগ', doSteps: ['হলুদ পাতা তুলে ফেলুন।', 'নিম তেল (৫ মিলি/লি) স্প্রে করুন।', 'শুধু গোড়ায় জল দিন।'], dontSteps: ['রোদে স্প্রে করবেন না।', 'সুরক্ষা ছাড়া স্প্রে করবেন না।'], safety: 'মাস্ক পরুন। ৫–৭ দিন পর ফসল তুলুন।' },
+      gu: { title: 'પાનના ડાઘ', doSteps: ['ખરાબ પાન દૂર કરો.', 'લીમડાનું તેલ (5 મિલી/લિ) છાંટો.', 'ફક્ત મૂળમાં પાણી આપો.'], dontSteps: ['તડકામાં છંટકાવ ન કરો.', 'સુરક્ષા વગર છાંટશો નહીં.'], safety: 'માસ્ક પહેરો. 5–7 દિવસ પછી લણણી કરો.' }
+    };
+
+    let speechQueue = [];
+    let isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    function loadAvailableVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const selector = document.getElementById('voiceSelector');
+      const note = document.getElementById('voiceFallbackNote');
+      const prefix = state.outputSpeechCode.slice(0, 2).toLowerCase();
+      const matches = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+      const pool = matches.length ? matches : voices;
+      selector.innerHTML = pool.length
+        ? pool.map(v => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('')
+        : '<option value="">Default System Voice</option>';
+      note.classList.toggle('hidden', matches.length > 0 || voices.length === 0);
+      if (pool[0]) state.selectedVoiceURI = pool[0].voiceURI;
+    }
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadAvailableVoices;
+      document.addEventListener('pointerdown', () => window.speechSynthesis.getVoices(), { once: true });
+    }
+    function onVoiceSelected() { state.selectedVoiceURI = document.getElementById('voiceSelector').value; replayResultAudio(); }
+    function setEqualizerActive(active) {
+      document.getElementById('outputEqualizer').classList.toggle('eq-active', active);
+      document.getElementById('playerPlayIcon').className = active ? 'fa-solid fa-pause' : 'fa-solid fa-play';
+      document.getElementById('playerPlayLabel').textContent = active ? 'Pause Audio' : (state.isPaused ? 'Resume Audio' : 'Play Audio');
+    }
+    function chunkSpeechText(text) {
+      const parts = text.match(/[^.!?।]+[.!?।]?/g) || [text];
+      return parts.map(s => s.trim()).filter(Boolean);
+    }
+    function speakRaw(text, speechCode = state.outputSpeechCode, rate = state.playbackSpeed) {
+      if (!('speechSynthesis' in window)) return showToast('Speech not supported here', 'fa-volume-xmark');
+      window.speechSynthesis.cancel();
+      state.isPaused = false;
+      speechQueue = isMobileBrowser ? chunkSpeechText(text) : [text];
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v => v.voiceURI === state.selectedVoiceURI) || voices.find(v => v.lang.toLowerCase().startsWith(speechCode.slice(0, 2).toLowerCase()));
+
+      const playNext = () => {
+        if (!speechQueue.length) {
+          state.isSpeaking = false;
+          setEqualizerActive(false);
+          return;
+        }
+        const utter = new SpeechSynthesisUtterance(speechQueue.shift());
+        utter.lang = speechCode;
+        utter.rate = rate;
+        if (voice) utter.voice = voice;
+        utter.onstart = () => { state.isSpeaking = true; setEqualizerActive(true); };
+        utter.onend = () => { if (state.isSpeaking) playNext(); };
+        utter.onerror = () => { state.isSpeaking = false; setEqualizerActive(false); };
+        window.speechSynthesis.speak(utter);
+      };
+      playNext();
+    }
+    function toggleAudioPlayback() {
+      if (!('speechSynthesis' in window)) return;
+      if (state.isSpeaking) {
+        if (!isMobileBrowser && typeof window.speechSynthesis.pause === 'function') {
+          window.speechSynthesis.pause();
+          state.isPaused = true;
+          state.isSpeaking = false;
+          setEqualizerActive(false);
+        } else {
+          window.speechSynthesis.cancel();
+          speechQueue = [];
+          state.isSpeaking = false;
+          state.isPaused = false;
+          setEqualizerActive(false);
+        }
+      } else if (state.isPaused) {
+        window.speechSynthesis.resume();
+        state.isPaused = false;
+        state.isSpeaking = true;
+        setEqualizerActive(true);
+      } else {
+        replayResultAudio();
+      }
+    }
+    function replayResultAudio() {
+      if (!state.currentResult) return;
+      const r = state.currentResult;
+      speakRaw(`${r.title}. Do this: ${(r.doSteps || []).join('. ')}. Don't do: ${(r.dontSteps || []).join('. ')}. Safety: ${r.safety}`, state.outputSpeechCode, state.playbackSpeed);
+    }
+    function setPlaybackSpeed(speed) {
+      state.playbackSpeed = speed;
+      ['075', '100', '125'].forEach(id => {
+        document.getElementById(`speed-${id}`).className = 'touch-btn py-2 rounded-xl text-xs font-extrabold bg-emerald-800 text-emerald-100 border border-emerald-500/50';
+      });
+      const activeId = speed === 0.75 ? '075' : speed === 1.25 ? '125' : '100';
+      document.getElementById(`speed-${activeId}`).className = 'touch-btn py-2 rounded-xl text-xs font-extrabold bg-amber-400 text-emerald-950 border border-amber-300';
+      if (state.currentResult) replayResultAudio();
+    }
+
+    function renderOutputLangChips() {
+      document.getElementById('outputLangChips').innerHTML = Object.entries(LANGS).map(([key, cfg]) => `
+        <button onclick="switchOutputLanguage('${key}','${cfg.code}','${cfg.name}')" class="touch-btn px-3.5 py-2 rounded-full text-xs font-extrabold shrink-0 border-2 ${state.outputLang === key ? 'bg-[#15803d] text-white border-emerald-900' : 'bg-stone-100 text-stone-800 border-stone-300'}">${cfg.native}</button>
+      `).join('');
+    }
+    async function switchOutputLanguage(langKey, speechCode, langName) {
+      state.outputLang = langKey; state.outputSpeechCode = speechCode; state.outputLangName = langName;
+      document.getElementById('playerLangBadge').textContent = `${langName} (${speechCode})`;
+      renderOutputLangChips(); loadAvailableVoices();
+      if (!state.currentResult) return;
+      let next = state.translationsByLang[langKey];
+      if (!next && state.apiKey && state.isOnline) {
+        document.getElementById('translatingIndicator').classList.remove('hidden');
+        try {
+          next = await callGeminiTranslate(state.currentResult, langName);
+          state.translationsByLang[langKey] = next;
+        } catch (_) {}
+        document.getElementById('translatingIndicator').classList.add('hidden');
+      }
+      if (!next) next = FALLBACK_DB[langKey] || state.currentResult;
+      renderResultContent(next);
+      setTimeout(replayResultAudio, 150);
+    }
+    function translateToCustomDropdownLang() {
+      const val = document.getElementById('anyOtherLangSelect').value;
+      if (!val) return showToast('Select a language first', 'fa-language');
+      const [code, name] = val.split('|');
+      switchOutputLanguage(name.toLowerCase(), code, name);
+    }
+    async function callGeminiTranslate(resultObj, targetLangName) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: `Translate this JSON strictly into ${targetLangName}. Keep keys title, doSteps, dontSteps, safety:\n${JSON.stringify(resultObj)}` }] }], generationConfig: { responseMimeType: 'application/json' } })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return JSON.parse((await res.json()).candidates[0].content.parts[0].text);
+    }
+
+    function getTranscriptText() {
+      const r = state.currentResult;
+      return r ? `KisanSathi (${state.outputLangName})\n${r.title}\nDO: ${(r.doSteps || []).join('; ')}\nDON'T: ${(r.dontSteps || []).join('; ')}\nSAFETY: ${r.safety}` : '';
+    }
+    async function shareAudioTranscript() {
+      const text = getTranscriptText();
+      if (navigator.share) { try { await navigator.share({ title: 'KisanSathi Advice', text }); return; } catch (_) {} }
+      navigator.clipboard?.writeText(text).catch(() => {});
+      showToast('Advice copied!', 'fa-copy');
+    }
+    function downloadTranscript() {
+      const blob = new Blob([getTranscriptText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `kisansathi-${state.outputLang}.txt`; a.click();
+      URL.revokeObjectURL(url); showToast('Saved!', 'fa-download');
+    }
+
+    function showScreen(name) {
+      ['onboarding', 'home', 'analyzing', 'result', 'history'].forEach(s => document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name));
+      document.getElementById('bottomNav').classList.toggle('hidden', name === 'onboarding' || name === 'analyzing');
+      if (name !== 'result' && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); speechQueue = []; setEqualizerActive(false); }
+      if (name === 'history') renderHistory();
+    }
+    function selectLanguage(langKey) {
+      state.lang = langKey; state.outputLang = langKey; state.outputSpeechCode = LANGS[langKey].code; state.outputLangName = LANGS[langKey].name;
+      applyHomeTranslations(); showScreen('home'); speakRaw(LANGS[langKey].greeting, LANGS[langKey].code, 0.95);
+    }
+    function applyHomeTranslations() {
+      const c = LANGS[state.lang];
+      document.getElementById('headerLangLabel').textContent = `${c.native} • ${state.lang.toUpperCase()}`;
+      document.getElementById('homeWelcomeHint').textContent = c.hint;
+      document.getElementById('micBtnTitle').textContent = c.micTitle; document.getElementById('micBtnSub').textContent = c.micSub;
+      document.getElementById('camBtnTitle').textContent = c.camTitle; document.getElementById('camBtnSub').textContent = c.camSub;
+      document.getElementById('analyzeBtnLabel').textContent = c.analyzeBtn;
+    }
+    function speakCurrentWelcome() { speakRaw(LANGS[state.lang].greeting, LANGS[state.lang].code, 0.95); }
+
+    function updateNetworkUI() {
+      document.getElementById('networkDot').className = `w-2.5 h-2.5 rounded-full ${state.isOnline ? 'bg-lime-300' : 'bg-amber-300'}`;
+      document.getElementById('networkText').textContent = state.isOnline ? 'Online' : 'Offline';
+      const banner = document.getElementById('offlineQueueBanner');
+      banner.classList.toggle('hidden', state.offlineQueue.length === 0);
+      if (state.offlineQueue.length) document.getElementById('queueCountText').textContent = `${state.offlineQueue.length} Queued to send`;
+    }
+    function toggleNetworkSimulation() { state.isOnline = !state.isOnline; updateNetworkUI(); showToast(state.isOnline ? 'Online' : 'Offline Mode', 'fa-wifi'); }
+    function processOfflineQueue() {
+      if (!state.isOnline) return showToast('Switch to Online first', 'fa-cloud-slash');
+      const item = state.offlineQueue.shift();
+      localStorage.setItem('kisansathi_queue', JSON.stringify(state.offlineQueue));
+      updateNetworkUI();
+      if (item) { state.photoDataUrl = item.photo; state.voiceText = item.voice; startAnalysis(); }
+    }
+
+    function triggerCamera() { document.getElementById('cameraInput').click(); }
+    function compressImageFile(file, maxSide = 960) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    async function handlePhotoSelected(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      state.photoDataUrl = await compressImageFile(file);
+      document.getElementById('previewImage').src = state.photoDataUrl;
+      document.getElementById('photoPreviewCard').classList.remove('hidden');
+      document.getElementById('guidedTipText').textContent = LANGS[state.lang].guidedTip;
+      updateAnalyzeButton();
+      speakRaw(LANGS[state.lang].guidedTip, LANGS[state.lang].code, 0.95);
+    }
+    function clearPhoto() { state.photoDataUrl = null; document.getElementById('cameraInput').value = ''; document.getElementById('galleryInput').value = ''; document.getElementById('photoPreviewCard').classList.add('hidden'); updateAnalyzeButton(); }
+
+    function toggleVoiceCapture() {
+      if (state.isListening) { try { state.recognition?.stop(); } catch (_) {} setMicUI(false); return; }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      setMicUI(true);
+      if (SR) {
+        try {
+          const rec = new SR(); state.recognition = rec; rec.lang = LANGS[state.lang].code; rec.interimResults = false;
+          rec.onresult = (e) => setVoiceCaptured(e.results[0][0].transcript);
+          rec.onerror = () => { showToast('Mic blocked; using sample note', 'fa-microphone-slash'); setVoiceCaptured(LANGS[state.lang].simVoice); };
+          rec.onend = () => setMicUI(false);
+          rec.start(); return;
+        } catch (_) {}
+      }
+      setTimeout(() => { if (state.isListening) { setVoiceCaptured(LANGS[state.lang].simVoice); setMicUI(false); } }, 1800);
+    }
+    function setMicUI(listening) {
+      state.isListening = listening;
+      document.getElementById('micCircle').classList.toggle('mic-pulse', listening);
+      document.getElementById('micIcon').className = listening ? 'fa-solid fa-stop text-3xl text-red-600' : 'fa-solid fa-microphone text-4xl';
+      document.getElementById('soundwave').classList.toggle('hidden', !listening);
+      document.getElementById('soundwave').classList.toggle('flex', listening);
+      document.getElementById('micBtnTitle').textContent = listening ? LANGS[state.lang].micStop : LANGS[state.lang].micTitle;
+      document.getElementById('micBtnSub').textContent = listening ? 'Listening...' : LANGS[state.lang].micSub;
+    }
+    function setVoiceCaptured(t) { state.voiceText = (t || '').trim(); if (!state.voiceText) return; document.getElementById('voiceTranscriptText').textContent = state.voiceText; document.getElementById('voicePreviewCard').classList.remove('hidden'); updateAnalyzeButton(); }
+    function clearVoice() { state.voiceText = ''; document.getElementById('voicePreviewCard').classList.add('hidden'); updateAnalyzeButton(); }
+    function updateAnalyzeButton() { document.getElementById('analyzeBtn').classList.toggle('hidden', !(state.photoDataUrl || state.voiceText)); }
+    function resetAndGoHome() { clearPhoto(); clearVoice(); showScreen('home'); }
+
+    async function startAnalysis() {
+      if (!state.photoDataUrl && !state.voiceText) return showToast('Speak or take a leaf photo first', 'fa-circle-exclamation');
+      if (!state.isOnline) {
+        state.offlineQueue.push({ photo: state.photoDataUrl, voice: state.voiceText, lang: state.lang, ts: Date.now() });
+        localStorage.setItem('kisansathi_queue', JSON.stringify(state.offlineQueue));
+        updateNetworkUI(); return showToast('Saved offline.', 'fa-cloud-arrow-up');
+      }
+      showScreen('analyzing');
+      const box = document.getElementById('confirmBackBox');
+      if (state.voiceText) { box.classList.remove('hidden'); document.getElementById('confirmBackText').textContent = state.voiceText; speakRaw(state.voiceText, LANGS[state.lang].code, 1.0); } else { box.classList.add('hidden'); }
+      let result = null;
+      if (state.apiKey) {
+        try {
+          const parts = [{ text: `Respond strictly in ${LANGS[state.lang].name} JSON with keys title, doSteps, dontSteps, safety. Farmer note: "${state.voiceText || 'Leaf photo'}"` }];
+          if (state.photoDataUrl?.startsWith('data:')) {
+            const [meta, data] = state.photoDataUrl.split(',');
+            parts.push({ inlineData: { mimeType: (meta.match(/data:(.*?);base64/) || [])[1] || 'image/jpeg', data } });
+          }
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } }) });
+          if (res.ok) result = JSON.parse((await res.json()).candidates[0].content.parts[0].text);
+        } catch (_) {}
+      }
+      result = result || FALLBACK_DB[state.lang] || FALLBACK_DB.en;
+      state.translationsByLang = { [state.lang]: result };
+      state.outputLang = state.lang; state.outputSpeechCode = LANGS[state.lang].code; state.outputLangName = LANGS[state.lang].name;
+      renderResultShell(); renderResultContent(result); saveToHistory(result); showScreen('result');
+      setTimeout(replayResultAudio, 250);
+    }
+    function renderResultShell() {
+      document.getElementById('playerLangBadge').textContent = `${state.outputLangName} (${state.outputSpeechCode})`;
+      const thumb = document.getElementById('resultThumb');
+      thumb.src = state.photoDataUrl || ''; thumb.classList.toggle('hidden', !state.photoDataUrl);
+      document.getElementById('resultConfidence').textContent = state.apiKey ? 'Gemini Advisory' : 'Guided Advisory';
+      renderOutputLangChips(); loadAvailableVoices();
+    }
+    function renderResultContent(result) {
+      state.currentResult = result;
+      document.getElementById('resultTitle').textContent = result.title || 'Crop Advisory';
+      document.getElementById('doList').innerHTML = (result.doSteps || []).map(s => `<div class="flex items-start gap-2 font-bold text-emerald-950 text-sm"><i class="fa-solid fa-circle-check text-[#15803d] mt-0.5"></i><span>${escapeHtml(s)}</span></div>`).join('');
+      document.getElementById('dontList').innerHTML = (result.dontSteps || []).map(s => `<div class="flex items-start gap-2 font-bold text-red-950 text-sm"><i class="fa-solid fa-circle-xmark text-red-600 mt-0.5"></i><span>${escapeHtml(s)}</span></div>`).join('');
+      document.getElementById('safetyCardText').textContent = result.safety || '';
+    }
+
+    function saveToHistory(result) {
+      state.history.unshift({ id: Date.now(), lang: state.outputLang, speechCode: state.outputSpeechCode, langName: state.outputLangName, title: result.title, result, date: new Date().toLocaleString() });
+      state.history = state.history.slice(0, 20);
+      try { localStorage.setItem('kisansathi_history', JSON.stringify(state.history)); } catch (_) {}
+    }
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      list.innerHTML = state.history.length ? state.history.map((item, idx) => `<div class="bg-white rounded-2xl p-3.5 border-2 border-stone-200 flex items-center justify-between gap-3"><div class="min-w-0"><div class="text-[11px] font-extrabold text-emerald-700 uppercase">${escapeHtml(item.langName)} • ${escapeHtml(item.date)}</div><div class="font-extrabold text-emerald-950 text-sm truncate">${escapeHtml(item.title)}</div></div><button onclick="openHistoryItem(${idx})" class="touch-btn px-4 py-2 rounded-xl bg-[#15803d] text-white text-xs font-extrabold shrink-0"><i class="fa-solid fa-volume-high mr-1"></i>Listen</button></div>`).join('') : '<div class="text-center text-stone-500 font-bold py-10">No past advice yet.</div>';
+    }
+    function openHistoryItem(idx) {
+      const item = state.history[idx]; if (!item) return;
+      state.photoDataUrl = null; state.outputLang = item.lang; state.outputSpeechCode = item.speechCode; state.outputLangName = item.langName;
+      state.translationsByLang = { [item.lang]: item.result };
+      renderResultShell(); renderResultContent(item.result); showScreen('result'); setTimeout(replayResultAudio, 150);
+    }
+    function clearHistory() { state.history = []; localStorage.removeItem('kisansathi_history'); renderHistory(); showToast('Cleared', 'fa-trash'); }
+    function checkSprayWeather() { const m = LANGS[state.lang].sprayMsg; showToast(m, 'fa-cloud-sun'); speakRaw(m, LANGS[state.lang].code, 0.95); }
+    function openExpertModal() { document.getElementById('expertModal').classList.remove('hidden'); }
+    function closeExpertModal() { document.getElementById('expertModal').classList.add('hidden'); }
+    let toastTimer = null;
+    function showToast(text, icon = 'fa-circle-info') {
+      const t = document.getElementById('toast'); document.getElementById('toastText').textContent = text; document.getElementById('toastIcon').className = `fa-solid ${icon}`;
+      t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+    function escapeHtml(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+    window.addEventListener('online', () => { state.isOnline = true; updateNetworkUI(); });
+    window.addEventListener('offline', () => { state.isOnline = false; updateNetworkUI(); });
+    updateNetworkUI(); applyHomeTranslations(); renderOutputLangChips(); loadAvailableVoices(); showScreen('onboarding');
+  </script>
+</body>
+</html>
